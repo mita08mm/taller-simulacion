@@ -58,6 +58,17 @@ public class Estadistica {
         return (gl >= 1 && gl <= 30) ? T_95[gl] : 1.960;
     }
 
+    /**
+     * t_{gl, 0.025} para cualquier gl: la tabla hasta 30 y, por encima, la aproximación de
+     * Cornish-Fisher a partir de z = 1.95996 (con gl = 142 da 1.977, como la tabla t).
+     */
+    public static double tValor95Aprox(int gl) {
+        if (gl >= 1 && gl <= 30) return T_95[gl];
+        if (gl < 1) return Double.NaN;
+        double z = 1.959964;
+        return z + (z * z * z + z) / (4.0 * gl) + (5 * Math.pow(z, 5) + 16 * Math.pow(z, 3) + 3 * z) / (96.0 * gl * gl);
+    }
+
     public static double chiTeorico05(int gl) {
         return (gl >= 1 && gl <= 30) ? CHI_05[gl] : Double.NaN;
     }

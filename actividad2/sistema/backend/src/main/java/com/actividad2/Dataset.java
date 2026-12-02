@@ -151,6 +151,16 @@ public class Dataset {
         return lista;
     }
 
+    /** Solo las filas que cumplen la condición (por ejemplo, quienes eligieron cierta respuesta). */
+    public Dataset filtrar(Predicate<Map<String, String>> condicion) {
+        return new Dataset(origen, columnas, filas.stream().filter(condicion).toList());
+    }
+
+    /** Mismas columnas, otras filas (por ejemplo, con datos inconsistentes vaciados). */
+    public Dataset conFilas(List<Map<String, String>> nuevas) {
+        return new Dataset(origen, columnas, nuevas);
+    }
+
     public List<Map<String, String>> filas(Predicate<Map<String, String>> filtro) {
         return filas.stream().filter(filtro).toList();
     }

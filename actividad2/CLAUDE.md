@@ -122,13 +122,25 @@
   Números escritos a mano desde la base de datos. `Ejemplo_Completo.tex` y
   `Consulta_Modelamientos.tex` se borraron por no usarse más.
 
+- **Panel dinámico (2026-12-02, pedido del usuario):** se eliminaron las 7 páginas de
+  criterios, Inicio y las herramientas fijas. El panel tiene **Análisis** (cualquier
+  pregunta, 1 a 4 variables: `Explorar.java`, `Cruces.java`, `Multivariable.java`;
+  filtros por respuesta, grupos del usuario, agrupación automática si FE < 5, respuesta
+  desfavorable, «mostrar solo» respuestas) y **Reporte** (`ReporteDinamico.java`: lista
+  guardada en el navegador, PDF por impresión, Excel/CSV). Vista de usuario primero
+  (frases y gráficos), cálculos en «Ver detalle». Gráficos propios en
+  `frontend/src/components/graficos/`. `Analisis.java`/`Criterios.java` quedan solo para
+  `ReporteTex`, que se corre por consola: el informe LaTeX no está en el panel (pedido del
+  usuario: el panel es para el usuario final). Menú: Titulados, Empleadores (tableros),
+  Herramientas (Análisis, Reporte, Nuevo tablero), Administración. La regla de consistencia (desempleo > vida
+  profesional) se aplica en `Explorar.consistencia`.
 - **Informe 100% dinámico (2026-11-04, pedido del usuario: "para que nuestras
   encuestas puedan actualizar"):** ningún número de resultados va escrito a mano
   en `tex/Informe.tex`. Resumen, interpretación de abiertas, conclusiones y
   propuestas se generan en `ReporteTex.java` (frases condicionadas al
   resultado de cada prueba). Solo los ejemplos de la Formulación (5 titulados
-  y los 10 de la pizarra) son fijos, por ser ilustrativos. Botón "Actualizar
-  informe" en el panel regenera y compila.
+  y los 10 de la pizarra) son fijos, por ser ilustrativos. Se regenera por
+  consola con `ReporteTex` (ya no hay botón en el panel; ver `sistema/README.md`).
 
 ## Archivos clave
 - `actvidad2.tex` — enunciado original transcrito (fuente de verdad del

@@ -58,6 +58,13 @@ class EstadisticaTest {
     }
 
     @Test
+    void tValor95AproxCoincideConLaTablaT() {
+        assertEquals(2.262, Estadistica.tValor95Aprox(9), 1e-9); // dentro de la tabla, igual que tValor95
+        assertEquals(1.977, Estadistica.tValor95Aprox(142), 0.0005); // t_{142; 0,025} del informe
+        assertEquals(2.028, Estadistica.tValor95Aprox(36), 0.0005);
+    }
+
+    @Test
     void chiTeorico05DentroYFueraDeTabla() {
         assertEquals(15.507, Estadistica.chiTeorico05(8), 1e-9);
         assertTrue(Double.isNaN(Estadistica.chiTeorico05(31)));

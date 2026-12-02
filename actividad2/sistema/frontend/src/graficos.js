@@ -1,12 +1,13 @@
 // Opciones de ECharts reutilizables: un solo color de acento y grises, para que los gráficos no compitan entre sí.
 import { ACENTO } from './tema'
 export { ACENTO }
-export const COLORES = [ACENTO, '#a5b4fc', '#334155', '#94a3b8', '#c7d2fe', '#64748b', '#e0e7ff', '#cbd5e1', '#1e1b4b']
+// Categorías: el acento y sus tonos (de oscuro a claro); el primero es siempre el dato principal
+export const COLORES = [ACENTO, '#818cf8', '#c7d2fe', '#3730a3', '#a5b4fc', '#6366f1', '#e0e7ff', '#312e81', '#94a3b8']
 // Barras horizontales de "otras" listas (lo que piden mejorar, dónde estudiarían...): gris oscuro, para no competir con el acento
 export const SECUNDARIO = COLORES[2]
 // Origen de las respuestas (formulario propio / importadas de Forms) en los indicadores de Respuestas
 export const COLOR_ORIGEN = { formulario: '#14b8a6', importado: '#0ea5e9' }
-const TEXTO = '#71717a'
+const TEXTO = '#71717a' // rótulos de ejes y leyendas: gris, para que el dato resalte
 // Botón para descargar cada gráfico como imagen PNG (fondo blanco, doble resolución)
 const descarga = {
   right: 0, top: 0, itemSize: 13,
@@ -97,28 +98,54 @@ export function likertApilado(filas, { ordenarPor = null } = {}) {
   }
 }
 
-/** Mapa de calor de una tabla de contingencia (frecuencia observada). */
+/**
+ * Mapa de calor de una tabla de contingencia. Si la tabla trae porcentajeFila, el color sigue el
+ * porcentaje de cada fila (así se comparan filas de distinto tamaño) y cada celda muestra «n (p%)».
+ */
 export function mapaCalor(cruce) {
+  const pf = cruce.porcentajeFila
   const datos = []
-  cruce.observada.forEach((fila, i) => fila.forEach((v, j) => datos.push([j, i, v])))
-  const max = Math.max(...datos.map((d) => d[2]), 1)
+  cruce.observada.forEach((fila, i) => fila.forEach((v, j) => datos.push([j, i, pf ? +(pf[i][j] * 100).toFixed(1) : v, v])))
+  const max = pf ? 100 : Math.max(...datos.map((d) => d[2]), 1)
   return {
     toolbox: descarga,
     tooltip: {
       formatter: (p) => {
-        const [j, i, v] = p.data
-        return `${cruce.filas[i]} × ${cruce.columnas[j]}: <b>${v}</b> respuestas`
+        const [j, i, valor, n] = p.data
+        return `${cruce.filas[i]} × ${cruce.columnas[j]}: <b>${n}</b> respuestas${pf ? ` (${fmtPct(valor)} de la fila)` : ''}`
       },
     },
-    grid: { left: 170, right: 24, top: 8, bottom: 70 },
-    xAxis: { ...ejeCategorias(cruce.columnas), splitArea: { show: false } },
-    yAxis: { ...ejeCategorias(cruce.filas), inverse: true },
+    grid: { left: 8, right: 24, top: 8, bottom: 8, containLabel: true },
+    xAxis: { ...ejeCategorias(cruce.columnas), position: 'top', axisLabel: { color: TEXTO, fontSize: 11, interval: 0, width: 120, overflow: 'break' }, splitArea: { show: false } },
+    yAxis: { ...ejeCategorias(cruce.filas), inverse: true, axisLabel: { color: TEXTO, fontSize: 11, width: 170, overflow: 'break' } },
     visualMap: { min: 0, max, show: false, inRange: { color: ['#eef2ff', '#4f46e5'] } },
     series: [{
       type: 'heatmap', data: datos,
-      label: { show: true, color: '#18181b', fontSize: 12, fontWeight: 600 },
+      label: {
+        show: true, fontSize: 12, fontWeight: 600,
+        formatter: (p) => (pf ? `${p.data[3]}\n(${fmtPct(p.data[2])})` : p.data[3]),
+        color: '#18181b',
+      },
       itemStyle: { borderColor: '#fff', borderWidth: 3, borderRadius: 6 },
     }],
+  }
+}
+
+/** Barras apiladas al 100% por fila: cómo se reparte la segunda pregunta dentro de cada respuesta de la primera. */
+export function apiladoFila(cruce) {
+  return {
+    toolbox: descarga,
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: (v) => fmtPct(v) },
+    legend: { top: 0, left: 0, textStyle: { color: TEXTO, fontSize: 11 }, icon: 'roundRect', itemWidth: 12, itemHeight: 8 },
+    grid: { left: 8, right: 16, top: 34 + 16 * Math.floor(cruce.columnas.length / 4), bottom: 30, containLabel: true },
+    color: COLORES,
+    xAxis: { ...ejeValores(fmtEje), max: 100, name: '% de cada fila', nameLocation: 'middle', nameGap: 24, nameTextStyle: { color: TEXTO, fontSize: 11 } },
+    yAxis: { ...ejeCategorias(cruce.filas), inverse: true, axisLabel: { color: TEXTO, fontSize: 11.5, width: 200, overflow: 'break' } },
+    series: cruce.columnas.map((c, j) => ({
+      name: c, type: 'bar', stack: 'total', barMaxWidth: 30,
+      label: { show: true, formatter: (p) => (p.value >= 8 ? fmtPct(p.value) : ''), fontSize: 10.5, color: [0, 3, 5, 7].includes(j) ? '#fff' : '#27272a' },
+      data: cruce.porcentajeFila.map((fila) => +(fila[j] * 100).toFixed(1)),
+    })),
   }
 }
 
@@ -160,7 +187,7 @@ export function barrasAgrupadas(categorias, series, { horizontal = false, porcen
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: (v) => (porcentaje ? fmtPct(v) : v) },
     legend: { top: 0, left: 0, textStyle: { color: TEXTO, fontSize: 11 } },
     grid: { left: 8, right: horizontal ? 56 : 16, top: 30, bottom: eje ? 30 : 8, containLabel: true },
-    color: ['#4f46e5', '#334155', '#a5b4fc', '#94a3b8'],
+    color: ['#4f46e5', '#a5b4fc', '#3730a3', '#c7d2fe'],
     xAxis: horizontal ? ejeVal : ejeCategorias(categorias),
     yAxis: horizontal ? { ...ejeCategorias(categorias), inverse: true, axisLabel: { color: TEXTO, fontSize: 11, width: 150, overflow: 'break' } } : ejeVal,
     series: series.map((s) => ({
@@ -201,6 +228,25 @@ export function frecuenciaEsperada(u) {
         label: { formatter: `FE = ${Number(u.esperada).toFixed(2).replace('.', ',')}`, color: '#b45309', fontSize: 11 },
         data: [{ xAxis: u.esperada }],
       },
+    }],
+  }
+}
+
+/** Dispersión: puntos [{x, y, nombre}] con nombres de los ejes; el tamaño del punto puede indicar cuántos casos hay. */
+export function dispersion(puntos, { ejeX = '', ejeY = '', tamano = false } = {}) {
+  const maxN = Math.max(...puntos.map((p) => p.n ?? 1), 1)
+  return {
+    toolbox: descarga,
+    grid: { left: 8, right: 24, top: 22, bottom: 36, containLabel: true },
+    tooltip: { trigger: 'item', formatter: (p) => `${p.data.nombre ?? ''}<br>${ejeX}: <b>${p.data.value[0]}</b><br>${ejeY}: <b>${p.data.value[1]}</b>${p.data.n != null ? `<br>${p.data.n} casos` : ''}` },
+    xAxis: { ...ejeValores('{value}'), name: ejeX, nameLocation: 'middle', nameGap: 26, nameTextStyle: { color: TEXTO, fontSize: 11 }, scale: true },
+    yAxis: { ...ejeValores('{value}'), name: ejeY, nameLocation: 'middle', nameGap: 36, nameTextStyle: { color: TEXTO, fontSize: 11 }, scale: true },
+    series: [{
+      type: 'scatter',
+      symbolSize: (v, p) => (tamano ? 10 + 30 * Math.sqrt((p.data.n ?? 1) / maxN) : 10),
+      itemStyle: { color: ACENTO, opacity: 0.75 },
+      label: { show: puntos.length <= 12, formatter: (p) => p.data.nombre ?? '', position: 'right', color: TEXTO, fontSize: 10.5 },
+      data: puntos.map((p) => ({ value: [p.x, p.y], nombre: p.nombre, n: p.n })),
     }],
   }
 }

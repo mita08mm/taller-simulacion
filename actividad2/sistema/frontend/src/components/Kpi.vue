@@ -11,9 +11,9 @@ defineProps({ titulo: String, valor: String, detalle: String })
 </template>
 
 <style scoped>
-.kpi { background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px; padding: 16px 18px; height: 100%; }
-.kpi-titulo { color: var(--suave); font-size: 13px; font-weight: 500; }
-.kpi-valor { font-size: 28px; font-weight: 650; letter-spacing: -0.02em; margin-top: 6px; line-height: 1.15; }
-.kpi-valor.texto { font-size: 18px; letter-spacing: -0.01em; }
-.kpi-detalle { color: var(--suave); font-size: 12.5px; margin-top: 4px; }
+.kpi { background: var(--superficie); border: 1px solid var(--borde); border-radius: 8px; padding: 10px 14px; height: 100%; }
+.kpi-titulo { color: var(--suave); font-size: var(--t-etiqueta); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+.kpi-valor { font-size: var(--t-dato); font-weight: 700; letter-spacing: -0.02em; margin-top: 4px; line-height: 1.15; color: var(--texto); }
+.kpi-valor.texto { font-size: var(--t-seccion); font-weight: 650; letter-spacing: -0.01em; }
+.kpi-detalle { color: var(--tenue); font-size: var(--t-meta); margin-top: 2px; }
 </style>

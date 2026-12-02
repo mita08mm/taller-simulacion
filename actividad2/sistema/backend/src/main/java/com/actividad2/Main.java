@@ -7,8 +7,6 @@ import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -27,15 +25,13 @@ import java.util.regex.Pattern;
  *  - Panel (CRUD): /api/admin/encuestas, /api/admin/secciones, /api/admin/preguntas,
  *    /api/admin/opciones, /api/admin/respuestas; orden por arrastre: PUT /api/admin/encuestas/{codigo}/orden
  *    y PUT /api/admin/preguntas/{id}/opciones/orden
- *  - Análisis: /api/empleabilidad, /api/cruces, ... (aceptan ?desde=&hasta=)
+ *  - Análisis dinámico: GET /api/analisis/preguntas, POST /api/analisis (aceptan ?encuesta=&desde=&hasta=)
  *  - Datos: /api/importar, /api/exportar
  */
 public class Main {
 
     private static final int PUERTO = Integer.parseInt(System.getenv().getOrDefault("PUERTO", "7070"));
     private static final String ENCUESTA = "(titulados|empleadores)";
-    // Carpeta del informe; por defecto relativa a sistema/backend (cambiable con la variable TEX_DIR)
-    private static final Path CARPETA_TEX = Path.of(System.getenv().getOrDefault("TEX_DIR", "../../tex")).toAbsolutePath().normalize();
 
     // Columnas mínimas que debe traer cada CSV importado
     private static final List<String> REQUERIDAS_TITULADOS = List.of(
@@ -120,41 +116,24 @@ public class Main {
 
         // ---------- Análisis (todos aceptan ?desde=aaaa-mm-dd&hasta=aaaa-mm-dd) ----------
         ruta("GET", "/api/estado", p -> estado(p));
-        ruta("GET", "/api/criterios", p -> Criterios.evaluar(p.titulados(), p.empleadores()));
-        ruta("GET", "/api/demografia", p -> Analisis.demografia(p.titulados()));
-        ruta("GET", "/api/empleabilidad", p -> Analisis.empleabilidad(p.titulados()));
-        ruta("GET", "/api/formacion", p -> Analisis.formacionContinua(p.titulados()));
-        ruta("GET", "/api/financiamiento", p -> Analisis.financiamiento(p.titulados()));
-        ruta("GET", "/api/competencias", p -> Analisis.competencias(p.titulados(), p.empleadores()));
-        ruta("GET", "/api/cruces", p -> Analisis.cruces(p.titulados()));
-        ruta("GET", "/api/uniformidad", p -> Analisis.uniformidades(p.titulados(), p.empleadores()));
-        ruta("GET", "/api/variables", p -> variablesCruzables());
-        ruta("GET", "/api/reporte/variables", p -> Reportes.variables(encuestaDe(p)));
-        ruta("GET", "/api/reporte", p -> Reportes.generar(encuestaDe(p), datosDe(p), lista(p.q().get("variables"))));
-        ruta("GET", "/api/cruce-libre", p -> Analisis.cruceLibre(p.titulados(), p.q().getOrDefault("filas", ""),
-            p.q().getOrDefault("columnas", ""), !"0".equals(p.q().getOrDefault("agrupar", "1"))));
-        ruta("GET", "/api/empleadores", p -> {
-            Map<String, Object> r = Analisis.empleadores(p.empleadores());
-            r.put("cargosHomologados", Analisis.cargosHomologados(p.titulados(), p.empleadores()));
-            return r;
+        // Análisis dinámico de cualquier pregunta (ver Explorar.java); aceptan ?encuesta=&desde=&hasta=
+        ruta("GET", "/api/analisis/preguntas", p -> Explorar.preguntas(encuestaDe(p)));
+        ruta("POST", "/api/analisis", p -> Explorar.analizar(encuestaDe(p), datosDe(p), p.cuerpo()));
+        // Reporte dinámico: los análisis elegidos en el panel, recalculados y descargados juntos (?formato=excel)
+        ruta("POST", "/api/reporte/exportar", p -> {
+            boolean excel = "excel".equals(p.q().get("formato"));
+            String csv = ReporteDinamico.exportar(p.cuerpo(), excel ? ';' : ',', excel ? java.util.Locale.forLanguageTag("es-BO") : java.util.Locale.US);
+            return new Archivo("reporte_analisis.csv", excel ? "\uFEFF" + csv : csv);
+        });
+        ruta("POST", "/api/reporte/datos", p -> {
+            boolean excel = "excel".equals(p.q().get("formato"));
+            Map<String, Object> cuerpo = p.cuerpo();
+            String csv = ReporteDinamico.datos(cuerpo, excel ? ';' : ',');
+            return new Archivo("respuestas_" + cuerpo.getOrDefault("encuesta", "titulados") + ".csv", excel ? "\uFEFF" + csv : csv);
         });
         // ---------- Datos ----------
         ruta("POST", "/api/importar", Main::importar);
         ruta("GET", "/api/exportar", Main::exportar);
-        // Informe: regenerar con los datos actuales y descargar el PDF (carpeta tex/ de la actividad)
-        ruta("POST", "/api/admin/informe", p -> {
-            try {
-                return ReporteTex.actualizarInforme(CARPETA_TEX);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                throw new IllegalStateException("Se interrumpió la compilación del informe");
-            }
-        });
-        ruta("GET", "/api/admin/informe/pdf", p -> {
-            Path pdf = CARPETA_TEX.resolve("pdf/Informe.pdf");
-            if (!Files.exists(pdf)) throw new Encuestas.NoEncontrado("Todavía no se generó el informe");
-            return new ArchivoBinario("Informe.pdf", "application/pdf", Files.readAllBytes(pdf));
-        });
 
         HttpServer servidor = HttpServer.create(new InetSocketAddress(PUERTO), 0);
         servidor.createContext("/api/", Main::despachar);
@@ -233,6 +212,8 @@ public class Main {
         r.put("nTotal", completo.n());
         r.put("origen", completo.origen);
         r.put("periodo", completo.periodo());
+        // Días con al menos una respuesta: el calendario del panel solo deja elegir esos
+        r.put("fechas", completo.filas.stream().map(f -> f.getOrDefault(Dataset.FECHA, "")).filter(x -> !x.isBlank()).distinct().sorted().toList());
         return r;
     }
 
@@ -244,23 +225,6 @@ public class Main {
 
     private static Dataset datosDe(Peticion p) {
         return encuestaDe(p).equals("titulados") ? p.titulados() : p.empleadores();
-    }
-
-    private static List<String> lista(String valor) {
-        if (valor == null || valor.isBlank()) return List.of();
-        return java.util.Arrays.stream(valor.split(",")).map(String::trim).filter(x -> !x.isEmpty()).toList();
-    }
-
-    private static List<Map<String, Object>> variablesCruzables() {
-        List<Map<String, Object>> lista = new ArrayList<>();
-        Catalogo.PREGUNTAS_CRUZABLES.forEach((col, pregunta) -> {
-            Map<String, Object> v = new LinkedHashMap<>();
-            v.put("columna", col);
-            v.put("pregunta", pregunta);
-            v.put("agrupable", Catalogo.agrupacion(col) != null);
-            lista.add(v);
-        });
-        return lista;
     }
 
     // HU5: importar el CSV exportado de Microsoft Forms / Google Forms (cuerpo = texto CSV)
@@ -288,7 +252,7 @@ public class Main {
         return r;
     }
 
-    // HU5: exportar datos limpios (sin columnas personales) o una matriz de frecuencia cruzada
+    // HU5: exportar los datos limpios de una encuesta (sin columnas personales)
     private static Object exportar(Peticion p) {
         Map<String, String> q = p.q();
         String que = q.getOrDefault("que", "titulados");
@@ -296,62 +260,13 @@ public class Main {
         // formato=excel: separador ';', decimales con coma y BOM UTF-8 (Excel en español)
         boolean excel = "excel".equals(q.get("formato"));
         char sep = excel ? ';' : ',';
-        java.util.Locale loc = excel ? java.util.Locale.forLanguageTag("es-BO") : java.util.Locale.US;
-        String csv;
-        String nombre;
-        if (que.equals("reporte") || que.equals("reporte-datos")) {
-            // reporte a medida: tablas de frecuencia o respuestas individuales de las variables elegidas
-            boolean tablas = que.equals("reporte");
-            String enc = encuestaDe(p);
-            List<String> vars = lista(q.get("variables"));
-            csv = tablas ? Reportes.csv(Reportes.generar(enc, datosDe(p), vars), sep, loc) : Reportes.datosCsv(enc, datosDe(p), vars, sep);
-            nombre = "reporte_" + enc + (tablas ? "_tablas" : "_datos") + ".csv";
-        } else if (que.equals("libre")) {
-            csv = cruceCsv(Analisis.cruceLibre(t, q.getOrDefault("filas", ""), q.getOrDefault("columnas", ""),
-                !"0".equals(q.getOrDefault("agrupar", "1"))), sep, loc);
-            nombre = "cruce_" + q.getOrDefault("filas", "") + "_x_" + q.getOrDefault("columnas", "") + ".csv";
-        } else if (que.equals("titulados") || que.equals("empleadores")) {
-            Dataset d = que.equals("titulados") ? t : p.empleadores();
-            List<List<String>> filas = new ArrayList<>();
-            for (Map<String, String> f : d.filas) filas.add(d.columnas.stream().map(c -> d.valor(f, c)).toList());
-            csv = Csv.escribir(d.columnas, filas, sep);
-            nombre = que + "_limpio.csv";
-        } else {
-            Analisis.Cruce c = Analisis.CRUCES.stream().filter(x -> x.id().equals(que)).findFirst()
-                .orElseThrow(() -> new Encuestas.NoEncontrado("No existe " + que));
-            csv = cruceCsv(Analisis.cruce(t, c), sep, loc);
-            nombre = "cruce_" + que + ".csv";
-        }
+        if (!que.equals("titulados") && !que.equals("empleadores")) throw new IllegalArgumentException("que debe ser titulados o empleadores");
+        Dataset d = que.equals("titulados") ? t : p.empleadores();
+        List<List<String>> filas = new ArrayList<>();
+        for (Map<String, String> f : d.filas) filas.add(d.columnas.stream().map(c -> d.valor(f, c)).toList());
+        String csv = Csv.escribir(d.columnas, filas, sep);
+        String nombre = que + "_limpio.csv";
         return new Archivo(nombre, excel ? "﻿" + csv : csv);
-    }
-
-    @SuppressWarnings("unchecked")
-    private static String cruceCsv(Map<String, Object> cruce, char sep, java.util.Locale loc) {
-        List<String> filas = (List<String>) cruce.get("filas");
-        List<String> columnas = (List<String>) cruce.get("columnas");
-        int[][] fo = (int[][]) cruce.get("observada");
-        double[][] fe = (double[][]) cruce.get("esperada");
-        List<String> encabezado = new ArrayList<>();
-        encabezado.add(cruce.get("variableFilas") + " \\ " + cruce.get("variableColumnas"));
-        for (String c : columnas) {
-            encabezado.add(c + " (FO)");
-            encabezado.add(c + " (FE)");
-        }
-        List<List<String>> datos = new ArrayList<>();
-        for (int i = 0; i < fo.length; i++) {
-            List<String> fila = new ArrayList<>();
-            fila.add(filas.get(i));
-            for (int j = 0; j < fo[i].length; j++) {
-                fila.add(String.valueOf(fo[i][j]));
-                fila.add(String.format(loc, "%.2f", fe[i][j]));
-            }
-            datos.add(fila);
-        }
-        Object x0 = cruce.get("chiCuadrada");
-        Object teo = cruce.get("chiTeorico");
-        datos.add(List.of("X0^2 = " + (x0 == null ? "-" : String.format(loc, "%.4f", (Double) x0)), "gl = " + cruce.get("gradosLibertad"),
-            "X^2 teorico (0.05) = " + (teo == null ? "-" : String.format(loc, "%.3f", (Double) teo))));
-        return Csv.escribir(encabezado, datos, sep);
     }
 
     // ---------------- utilidades HTTP ----------------

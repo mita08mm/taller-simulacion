@@ -1,35 +1,34 @@
 import { test, expect } from '@playwright/test'
 
-// Verifica la correccion pedida: los codigos ARCU-SUR (2.1.2, 3.2.1...) no
-// van en el menu, y el grupo se llama "Resultados por tema", no "Criterios
-// ARCU-SUR".
+// Menú del panel en tres partes: Resultados (tableros), Herramientas y Administración
 test.describe('Menu principal', () => {
-  test('el grupo se llama "Resultados por tema", no "Criterios ARCU-SUR"', async ({ page }) => {
-    await page.goto('/')
-    await expect(page.getByText('Resultados por tema')).toBeVisible()
-    await expect(page.getByText('Criterios ARCU-SUR', { exact: true })).toHaveCount(0)
-  })
-
-  test('ningun item del menu muestra un codigo tipo "2.1.2"', async ({ page }) => {
+  test('tiene las secciones separadas', async ({ page }) => {
     await page.goto('/')
     const menu = page.locator('.n-menu')
-    await expect(menu).not.toContainText(/\d\.\d\.\d/)
+    for (const grupo of ['Titulados', 'Empleadores', 'Herramientas', 'Administración']) await expect(menu.getByText(grupo, { exact: true })).toBeVisible()
+    for (const nombre of ['Panorama general', 'Análisis', 'Reporte', 'Preguntas de la encuesta', 'Respuestas', 'Importar y exportar']) {
+      await expect(menu.getByText(nombre, { exact: true })).toBeVisible()
+    }
   })
 
-  test('los 7 temas estan en el menu por su nombre', async ({ page }) => {
+  test('ningún ítem del menú muestra un código tipo "2.1.2"', async ({ page }) => {
     await page.goto('/')
-    const nombres = [
-      'Perfil de egreso', 'Actualización curricular', 'Actualización y posgrado',
-      'Relación con organizaciones', 'Resultados de la formación',
-      'Seguimiento a graduados', 'Condiciones de empleo',
-    ]
-    for (const nombre of nombres) await expect(page.getByText(nombre, { exact: true })).toBeVisible()
+    await expect(page.locator('.n-menu')).not.toContainText(/\d\.\d\.\d/)
   })
 
-  test('las herramientas dinamicas estan en el menu', async ({ page }) => {
-    await page.goto('/')
-    await expect(page.getByText('Explorar una variable')).toBeVisible()
-    await expect(page.getByText('Comparar dos preguntas')).toBeVisible()
-    await expect(page.getByText('Generar reporte')).toBeVisible()
+  test('un filtro reduce las respuestas analizadas', async ({ page }) => {
+    await page.goto('/#/analisis')
+    await page.locator('.selector .n-base-selection').click()
+    await page.keyboard.type('Género')
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Escape')
+    await page.getByText('+ Filtro').click()
+    await page.locator('.n-popover .n-base-selection').click()
+    await page.keyboard.type('situación laboral')
+    await page.keyboard.press('Enter')
+    await page.locator('.n-popover .n-checkbox').nth(1).click()
+    await page.getByRole('button', { name: 'Aplicar' }).click()
+    await expect(page.locator('.conteo')).toContainText('de 148 respuestas')
+    await expect(page.locator('.conteo')).not.toContainText('148 de 148')
   })
 })

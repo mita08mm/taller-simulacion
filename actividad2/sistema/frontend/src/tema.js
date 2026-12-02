@@ -8,5 +8,8 @@ export const temaNaive = {
     fontFamily: 'Inter, system-ui, sans-serif', borderRadius: '8px',
   },
   Card: { borderRadius: '12px' },
-  Menu: { itemHeight: '38px', groupTextColor: '#9a9aa5', itemTextColorActive: ACENTO, itemColorActive: '#eef2ff', itemColorActiveHover: '#eef2ff' },
+  Menu: {
+    itemHeight: '34px', fontSize: '13.5px', groupTextColor: '#a1a1aa', itemTextColor: '#3f3f46', itemTextColorHover: '#18181b',
+    itemTextColorActive: ACENTO, itemTextColorActiveHover: ACENTO, itemColorActive: '#eef2ff', itemColorActiveHover: '#eef2ff', itemColorHover: '#f4f4f5',
+  },
 }

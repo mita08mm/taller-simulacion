@@ -41,7 +41,7 @@ Sirve en `http://localhost:7070` (otro puerto: `PUERTO=7071 java ...`). Si sale
 
 **Pruebas unitarias (caja blanca):** `src/test/java/com/actividad2/` tiene
 las pruebas de las clases sin dependencia de la base de datos (`Estadistica`,
-`Csv`, `Dataset`) con JUnit 5, usando el lanzador independiente en `lib/`
+`Csv`, `Dataset`, y `Cruces`/`Multivariable` con datos armados a mano) con JUnit 5, usando el lanzador independiente en `lib/`
 (sin Maven, igual que el resto del proyecto):
 ```
 cd backend
@@ -80,15 +80,18 @@ y están en `.gitignore`. **No se suben a git.**
 
 | Menú | Pantalla | Qué muestra |
 |---|---|---|
-| Inicio | Respuesta a los criterios ARCU-SUR | Una tarjeta por criterio con sus aspectos favorables |
-| Criterios ARCU-SUR | 2.1.2, 2.1.7, 2.4.1, 2.4.2, 3.2.1, 3.2.2, 3.2.3 | Qué pide el criterio, valoración (favorable si > 50%), 3 indicadores, gráficos, relaciones entre preguntas y "Más detalle" |
-| Herramientas | Comparar dos preguntas | Tabla cruzada, mapa de calor y conclusión de la prueba chi-cuadrada en una frase |
-| Herramientas | Generar reporte | Reporte a medida: encuesta, período (gestión, semestre, mes, fechas) y preguntas; se imprime o guarda en PDF y se exporta a Excel |
+| Titulados / Empleadores | Tableros (Panorama general, Inserción laboral, Posgrado, Calidad del empleo, Formación y currículo; Demanda y valoración; y los que se creen) | Como páginas de Power BI: filtros arriba que se aplican a todos los gráficos y una cuadrícula de gráficos; cada uno muestra una frase, un dato y el gráfico, y «Detalle» lo abre en Análisis. «Editar» reordena, cambia el ancho, quita y renombra; «Nuevo tablero» crea otro. Se guardan en el navegador. |
+| Herramientas | Análisis | Se elige la encuesta, de 1 a 4 preguntas y, si se quiere, filtros por respuesta («solo quienes no trabajan»). Con **una** pregunta: resumen en frases, indicadores y gráfico (barras, torta o tabla). Con **dos**: tabla cruzada, mapa de calor o barras apiladas, prueba de independencia, incidencia y factor de riesgo (se marca qué respuesta es desfavorable); las respuestas se pueden agrupar a mano («Trabaja» = organización + emprendimiento) y, si alguna frecuencia esperada es menor que 5, se agrupan solas. Con **tres o cuatro**: las dos primeras forman los grupos y las demás se promedian (o se cuenta una respuesta) en cada grupo, con barras agrupadas, dispersión y tabla. En todos los casos, «Ver detalle» muestra los cálculos. Funciona con cualquier pregunta de la encuesta, también las que se agreguen en el editor. |
+| Herramientas | Reporte | Los análisis agregados desde «Análisis» (con sus filtros, grupos y respuestas elegidas), en el orden que se quiera. Se imprimen o guardan en PDF (con o sin los cálculos) o se descargan en Excel o CSV; cada análisis se recalcula con los datos actuales. También descarga las respuestas individuales de cada análisis. |
 | Administración | Preguntas de la encuesta | Editor de secciones, preguntas y opciones (el orden de las preguntas y opciones se cambia arrastrando desde el asa de 6 puntos, con `vue-draggable-plus`) |
 | Administración | Respuestas | Enlaces del formulario, listado y detalle, revisión de calidad (casi vacías, nombres sin sentido, duplicados) |
-| Administración | Importar y exportar | Carga de CSV de Forms y descarga de datos y tablas cruzadas |
+| Administración | Importar y exportar | Carga de CSV de Forms y descarga de los datos limpios |
 
-La barra superior tiene el filtro de período: todos los indicadores se recalculan
+Los gráficos son componentes propios sobre ECharts, en `frontend/src/components/graficos/`
+(`GraficoBarras`, `GraficoTorta`, `GraficoRadar`, `MapaCalor`, `GraficoDispersion`,
+`GraficoUniformidad`); los del análisis, en `frontend/src/components/analisis/`.
+
+La barra lateral se pliega (solo íconos) y se ajusta el ancho arrastrando su borde. La barra superior tiene el filtro de período (solo deja elegir días con respuestas y abre en el mes del último dato): todos los indicadores se recalculan
 solo con las respuestas de ese período. Cada gráfico tiene un botón para bajarlo
 como imagen PNG. Cada pantalla tiene su propia dirección (`#/empleo`, `#/perfil`, ...).
 
@@ -114,12 +117,9 @@ Todos los GET de análisis y las exportaciones aceptan `?desde=aaaa-mm-dd&hasta=
 | Formulario público | `GET /api/encuestas/{titulados\|empleadores}`, `POST /api/respuestas/{titulados\|empleadores}` |
 | Editor de la encuesta | `GET /api/admin/encuestas[/{encuesta}]`, `POST/PUT/DELETE /api/admin/secciones[/{id}]`, `…/preguntas[/{id}]`, `…/opciones[/{id}]`; orden por arrastre: `PUT /api/admin/encuestas/{encuesta}/orden`, `PUT /api/admin/preguntas/{id}/opciones/orden` |
 | Respuestas | `GET /api/admin/respuestas`, `GET/PUT/DELETE /api/admin/respuestas/{id}`, `GET /api/admin/respuestas/revisar?encuesta=…`, `GET /api/admin/respuestas-por-dia` |
-| Criterios ARCU-SUR | `GET /api/criterios` |
-| Indicadores | `GET /api/estado`, `/api/demografia`, `/api/empleabilidad`, `/api/formacion`, `/api/financiamiento`, `/api/competencias`, `/api/empleadores` |
-| Cruces | `GET /api/cruces` (prueba de independencia de los cruces del estudio), `GET /api/variables`, `GET /api/cruce-libre?filas=…&columnas=…&agrupar=1` |
-| Uniformidad | `GET /api/uniformidad` (prueba de las frecuencias F1–F8: si las respuestas de una pregunta se reparten por igual entre sus opciones) |
-| Reporte a medida | `GET /api/reporte/variables?encuesta=…`, `GET /api/reporte?encuesta=…&variables=a,b,c` |
-| Importar / exportar | `POST /api/importar?tipo=…`, `GET /api/exportar?que=titulados\|empleadores\|libre\|C1…C7\|reporte\|reporte-datos` |
+| Análisis dinámico | `GET /api/analisis/preguntas?encuesta=…` (preguntas con su escala y opciones), `POST /api/analisis?encuesta=…` con `{"variables": ["a", "b", …], "filtros": [{"pregunta": "codigo", "valores": ["SI"]}], "grupos": {"codigo": [{"nombre": "Trabaja", "valores": ["trabajando", "emprendimiento"]}]}, "desfavorable": "No trabaja", "agrupar": true, "contar": {"codigo": "valor"}}` (1 pregunta: univariable; 2: cruce; 3–4: multivariable) |
+| Reporte dinámico | `POST /api/reporte/exportar?formato=excel` con `{"analisis": [ … mismos cuerpos de /api/analisis con "encuesta", "desde", "hasta", "titulo" … ]}`; `POST /api/reporte/datos?formato=excel` con `{"encuesta", "variables", "filtros", "desde", "hasta"}` (respuestas individuales) |
+| Importar / exportar | `POST /api/importar?tipo=…`, `GET /api/exportar?que=titulados\|empleadores` |
 
 `formato=excel` en `/api/exportar` usa separador `;`, decimales con coma y BOM UTF-8,
 para que Excel en español lo abra en columnas.
@@ -138,10 +138,14 @@ para que Excel en español lo abra en columnas.
 | `Dataset.java` | Respuestas de una encuesta en forma de tabla; filtro por fecha |
 | `Catalogo.java` | Etiquetas, agrupaciones de los cruces, punto medio de los rangos de tiempo, homologación de cargos |
 | `Estadistica.java` | Media, mediana, desviación, IC 95% (Coss Bu cap. 6), frecuencias, prueba de las frecuencias / uniformidad ($FE = n/k$) y chi-cuadrada de tabla de contingencia / independencia (α = 0.05) |
-| `Analisis.java` | Indicadores y los 7 cruces del estudio |
-| `Criterios.java` | Valoración de cada criterio ARCU-SUR (la usan el panel y el informe) |
+| `Explorar.java` | Análisis dinámico de cualquier pregunta (escala de medición, filtros por respuesta, descriptivo, ponderación, uniformidad) con resumen en frases y detalle de cálculos |
+| `Cruces.java` | Cruce de dos preguntas cualesquiera: agrupación (del usuario o automática si FE < 5), chi-cuadrada, incidencia y factor de riesgo |
+| `Multivariable.java` | Tres o cuatro preguntas: grupos con las dos primeras y promedio o porcentaje de las demás en cada grupo |
+| `ReporteDinamico.java` | Reporte armado por el usuario: recalcula cada análisis y lo exporta (CSV/Excel), y las respuestas individuales filtradas |
+| `Analisis.java` | Indicadores y los 7 cruces fijos; no los usa el panel, solo `ReporteTex` (informe) |
+| `Criterios.java` | Valoración de cada criterio ARCU-SUR (solo la usa el informe) |
 | `Abiertas.java` | Codificación de las preguntas abiertas de empleadores en categorías por palabras clave |
-| `Reportes.java` | Reporte a medida: tablas de frecuencia de las preguntas elegidas y su exportación |
+| `Reportes.java` | Tablas de frecuencia y CSV de respuestas por pregunta (base del reporte dinámico de la fase 4) |
 | `ReporteTex.java` | Escribe los desarrollos paso a paso del informe en `../tex/generado/` |
 | `Csv.java`, `Json.java` | Lectura y escritura de CSV y JSON |
 
@@ -151,15 +155,14 @@ responden una pregunta, escala de empleadores sin media, etc.) están en
 
 ## Actualizar el informe con respuestas nuevas
 
-En el panel, *Administración → Importar y exportar → Informe → Actualizar informe*
-(`POST /api/admin/informe`): regenera todos los fragmentos de `../tex/generado/`
-con las respuestas actuales de la base y compila `Informe.tex` con `latexmk`;
-*Descargar PDF* (`GET /api/admin/informe/pdf`) baja el resultado. Ningún número
-de resultados está escrito a mano en `Informe.tex`: el resumen, las
-interpretaciones, las conclusiones y las propuestas también se generan
-(`resumen_resultados.tex`, `abiertas_interpretacion.tex`, `conclusiones.tex`,
-`propuestas.tex`, `valores.tex`). La carpeta del informe se puede cambiar con
-la variable `TEX_DIR` (por defecto `../../tex`, relativa a `sistema/backend`).
+El informe LaTeX no es parte del panel (el panel es para quien consulta los datos). Para
+regenerar los fragmentos de `../tex/generado/` con las respuestas actuales de la base, se
+corre `ReporteTex` desde la consola y luego se compila el informe:
+```
+cd backend
+java -cp "target/classes:src/main/resources:lib/postgresql-42.7.5.jar" com.actividad2.ReporteTex ../../tex/generado
+cd ../../tex && latexmk -pdf -outdir=pdf -auxdir=build -interaction=nonstopmode Informe.tex
+```
 
 ## Generar los desarrollos del informe
 

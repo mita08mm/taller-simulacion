@@ -22,10 +22,10 @@ defineProps({ titulo: String, nota: String })
 </template>
 
 <style scoped>
-.tarjeta { background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px; padding: 16px 18px; min-width: 0; }
+.tarjeta { background: var(--superficie); border: 1px solid var(--borde); border-radius: 8px; padding: 12px 16px; min-width: 0; }
 .tarjeta-cabecera { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
 .tarjeta-titulo-grupo { display: flex; align-items: center; gap: 6px; }
-.tarjeta-titulo { font-weight: 600; font-size: 14.5px; }
+.tarjeta-titulo { font-weight: 600; font-size: var(--t-tarjeta); color: var(--texto); }
 .info {
   display: inline-flex; align-items: center; justify-content: center;
   width: 15px; height: 15px; border-radius: 50%; border: 1px solid var(--suave);

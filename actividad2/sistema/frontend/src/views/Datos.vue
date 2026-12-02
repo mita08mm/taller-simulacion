@@ -1,11 +1,10 @@
 <script setup>
 import { inject, ref } from 'vue'
-import { importarCsv, urlExportar, enviar, API } from '../api'
-import { useApi } from '../useApi'
-import { useAccion, textoError } from '../useAccion'
+import { importarCsv, urlExportar } from '../api'
+import { useAccion } from '../useAccion'
 
 const filtro = inject('filtro')
-const { accion, mensaje } = useAccion()
+const { accion } = useAccion()
 const subiendo = ref('')
 
 async function subir(tipo, { file }) {
@@ -14,24 +13,7 @@ async function subir(tipo, { file }) {
   subiendo.value = ''
   return false
 }
-const { datos: cruces } = useApi('/api/cruces')
 
-// Informe: el sistema regenera todos sus fragmentos con las respuestas actuales y lo compila con latexmk
-const actualizando = ref(false)
-const resultadoInforme = ref(null)
-async function actualizarInforme() {
-  actualizando.value = true
-  resultadoInforme.value = null
-  try {
-    resultadoInforme.value = await enviar('POST', '/api/admin/informe')
-    if (resultadoInforme.value.ok) mensaje.success(resultadoInforme.value.mensaje)
-    else mensaje.error('La compilación del informe falló')
-  } catch (e) {
-    mensaje.error(textoError(e))
-  } finally {
-    actualizando.value = false
-  }
-}
 </script>
 
 <template>
@@ -59,32 +41,6 @@ async function actualizarInforme() {
       </n-gi>
     </n-grid>
 
-    <n-card title="Informe" size="small" style="margin-top: 14px">
-      <p class="nota" style="margin: 0 0 10px">
-        Recalcula todo el informe (tablas, desarrollos paso a paso, cruces, resumen, conclusiones y propuestas) con las respuestas que hay ahora en la base, y lo compila en PDF.
-        Úsalo después de importar respuestas nuevas o de limpiar datos.
-      </p>
-      <n-space>
-        <n-button type="primary" :loading="actualizando" @click="actualizarInforme">Actualizar informe</n-button>
-        <n-button tag="a" :href="API + '/api/admin/informe/pdf'" secondary>Descargar PDF</n-button>
-      </n-space>
-      <n-alert v-if="resultadoInforme && !resultadoInforme.ok" type="error" :bordered="false" style="margin-top: 10px">{{ resultadoInforme.mensaje }}</n-alert>
-    </n-card>
-
-    <n-card title="Relaciones entre preguntas (tablas cruzadas)" size="small" style="margin-top: 14px">
-      <div v-for="c in cruces ?? []" :key="c.id" class="fila-cruce">
-        <span>{{ c.titulo.replace(' (opcional)', '') }}</span>
-        <n-space size="small" :wrap="false">
-          <n-button tag="a" :href="urlExportar(c.id, filtro)" size="tiny" secondary>CSV</n-button>
-          <n-button tag="a" :href="urlExportar(c.id, filtro, { formato: 'excel' })" size="tiny" secondary>Excel</n-button>
-        </n-space>
-      </div>
-      <div class="nota">Cada archivo trae la frecuencia observada, la esperada, X₀², los grados de libertad y el valor teórico. El formato «Excel» usa punto y coma y coma decimal, para que Excel en español lo abra en columnas.</div>
-    </n-card>
-
   </div>
 </template>
 
-<style scoped>
-.fila-cruce { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--borde-suave); font-size: 14px; }
-</style>

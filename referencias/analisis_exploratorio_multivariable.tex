@@ -1,0 +1,160 @@
+\documentclass[11pt,letterpaper]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,provide=*]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{enumitem}
+
+\renewcommand{\arraystretch}{1.15}
+\setlist[itemize]{label=-}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries\linespread{1.3}\selectfont Análisis Exploratorio Multivariable\par}
+\vspace{0.2cm}
+{\Large Ejemplo del docente (apunte manuscrito, 4 páginas)\par}
+\end{center}
+\vspace{0.5cm}
+
+%==========================================================
+\section*{Variables}
+
+Sea:
+
+\begin{itemize}
+\item $X \rightarrow$ cualitativa nominal. \textbf{Área de interés:} Ciencia de Datos,
+Ciberseguridad, Ing.\ Software, Redes.
+\item $Y \rightarrow$ cualitativa nominal. \textbf{Fuente de financiamiento:} Becas Estatales,
+Recursos Propios, Financiamiento Empresa, Crédito Educativo.
+\item $Z \rightarrow$ cuantitativa discreta. \textbf{Antigüedad de egreso:} años.
+\end{itemize}
+
+Considere la siguiente muestra para titulados.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{cccl}
+\toprule
+Id\_Titulado & Años ($Z$) & Área de interés ($X$) & Fuente de financiamiento ($Y$) \\
+\midrule
+T1  & 3 & C.\ Datos      & B.\ Estatales \\
+T2  & 5 & Ciberseguridad & Recursos Propios \\
+T3  & 1 & Ing.\ SW       & F.\ Empresa \\
+T4  & 7 & C.\ Datos      & B.\ Estatales \\
+T5  & 2 & Redes          & Crédito Educ. \\
+T6  & 4 & Ciberseg.      & Rec.\ Propios \\
+T7  & 6 & Ing.\ SW       & F.\ Empresa \\
+T8  & 3 & C.\ Datos      & B.\ Estatales \\
+T9  & 5 & Ing.\ SW       & Crédito Educ. \\
+T10 & 2 & Redes          & Recursos Propios \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%==========================================================
+\section*{Tabulación cruzada multivariada de frecuencias y antigüedad promedio}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{llcc}
+\toprule
+Área de interés ($X$) & Fuente financ.\ ($Y$) & Frecuencia ($n$) & Antigüedad promedio ($\bar{Z}$) \\
+\midrule
+C.\ Datos      & B.\ Estatales      & 3 & 4.33 \\
+Ciberseguridad & Recursos Propios   & 2 & 4.50 \\
+Ing.\ SW       & Finan.\ Empresa    & 2 & 3.50 \\
+Ing.\ SW       & Crédito Educativo  & 1 & 5 \\
+Redes          & Crédito Educativo  & 1 & 2 \\
+Redes          & Recursos Propios   & 1 & 2 \\
+\midrule
+\multicolumn{2}{l}{Total / Promedio (gral.)} & 10 & 3.8 años \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%==========================================================
+\section*{Observaciones -- Hallazgos -- Ciencia de Datos}
+
+\begin{enumerate}
+\item Patrón encontrado con Ciencia de Datos:
+\[ X_1 \ \text{vs}\ Y_1 \ \text{vs}\ Z \]
+\begin{itemize}
+\item El 100\% se quiere financiar con Becas Estatales.
+\end{itemize}
+\item Su antigüedad promedio está entre las más altas, 4.33 años. También, como elemento de
+muestra, incluye al más antiguo, que es de 7 años.
+\item Su interpretación: los titulados consolidados profesionalmente aspiran a realizar
+posgrados de alto perfil como ciencia de datos que estén financiados por fondos estatales.
+\end{enumerate}
+
+%==========================================================
+\section*{Observaciones -- Hallazgos -- Ingeniería de Software}
+
+\begin{enumerate}
+\item Patrón identificado en Ingeniería de Software:
+\[ X_3 \ \text{vs}\ Y_3,\ Y_4 \ \text{vs}\ Z \]
+\item
+\begin{itemize}
+\item Es el área con mayor respaldo empresarial--corporativo.
+\item Las edades\footnote{Nota de transcripción: el original dice ``edades'', aunque la
+variable $Z$ es antigüedad de egreso (años), no edad.} de los titulados corresponden a un
+amplio rango de edades respecto del rango general.
+\end{itemize}
+\item Su interpretación: las empresas/industrias del rubro tecnológico demuestran interés en
+financiar la capacitación técnica continua de sus dependientes desde que inician el ejercicio
+de su carrera.
+\end{enumerate}
+
+%==========================================================
+\section*{Observaciones -- Hallazgos -- Redes}
+
+\begin{enumerate}
+\item Patrón encontrado en Redes:
+\[ X_4 \ \text{vs}\ Y_2,\ Y_4 \ \text{vs}\ Z \]
+\item
+\begin{itemize}
+\item Aquí se observa, respecto de los años de antigüedad, que aquí están los jóvenes
+titulados más recientes.
+\item Estos titulados jóvenes--recientes están frente a infraestructura de conectividad.
+\end{itemize}
+\item Su interpretación: estos jóvenes se vinculan a necesidad de estar actualizados respecto
+de la tecnología de conectividad. Asimismo, están dispuestos a sostenerse autónomamente, ya
+sea por recursos propios e inclusive acudiendo a créditos de tipo educativo.
+\end{enumerate}
+
+%==========================================================
+\section*{Observaciones -- Hallazgos -- Ciberseguridad}
+
+\begin{enumerate}
+\item Patrón encontrado con Ciberseguridad:
+\[ X_2 \ \text{vs}\ Y_2 \ \text{vs}\ Z \]
+\item Los titulados más maduros en el rango de edad de la variable $Z$ de la muestra.
+\begin{itemize}
+\item Son el promedio más alto en antigüedad.
+\item Representan frecuencia elevada en fuente de financiamiento recursos propios.
+\end{itemize}
+\item Interpretación: los titulados más maduros observan como imperioso la formación
+posgradual en el área de ciberseguridad, por lo que están dispuestos a invertir a partir de
+sus propios recursos personales.
+\end{enumerate}
+
+%==========================================================
+\section*{Gráficos recomendados}
+
+\begin{itemize}
+\item \textbf{Dispersión categorizado:}
+\begin{itemize}
+\item Eje $X$: Área de interés.
+\item Eje $Y$: Antigüedad.
+\item Puntos (color): Fuente de financiamiento.
+\end{itemize}
+\item \textbf{Diagrama de barras apiladas.}
+\end{itemize}
+
+\end{document}

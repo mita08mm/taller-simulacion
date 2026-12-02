@@ -60,3 +60,17 @@ export const TIPOS_PREGUNTA = [
   { label: 'Teléfono', value: 'telefono' },
 ]
 export const conOpciones = (tipo) => ['unica', 'multiple', 'escala'].includes(tipo)
+
+/** POST que devuelve un archivo (CSV): lo descarga en el navegador con el nombre que manda el backend. */
+export async function descargar(ruta, cuerpo, parametros = {}) {
+  const url = new URL(API + ruta)
+  Object.entries(parametros).forEach(([k, v]) => { if (v != null && v !== '') url.searchParams.set(k, v) })
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) })
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error ?? `Error ${r.status}`)
+  const nombre = r.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] ?? 'reporte.csv'
+  const enlace = document.createElement('a')
+  enlace.href = URL.createObjectURL(await r.blob())
+  enlace.download = nombre
+  enlace.click()
+  URL.revokeObjectURL(enlace.href)
+}

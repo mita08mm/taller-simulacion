@@ -1,0 +1,217 @@
+\documentclass[11pt,letterpaper]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,provide=*]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{enumitem}
+\usepackage{listings}
+
+\renewcommand{\arraystretch}{1.15}
+\setlist[itemize]{label=-}
+\lstset{basicstyle=\ttfamily\small, language=Java, columns=fullflexible}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries\linespread{1.3}\selectfont Estructura del Informe de Calidad y Validación\par}
+\vspace{0.2cm}
+{\Large Herramienta de Colección de Datos\par}
+\end{center}
+\vspace{0.5cm}
+
+%==========================================================
+\section*{1. Portada}
+
+\begin{itemize}
+\item Título: Informe de Herramienta de Colección de Datos - Análisis de Tiempos de Espera
+\item Muestra: 30 clientes, Fecha: 21/10/2026
+\end{itemize}
+
+%==========================================================
+\section*{2. Resumen Ejecutivo}
+
+Se analizaron 30 tiempos de espera. El tiempo promedio fue 11.3 min, con
+una mediana de 10 min. El 60\% de los clientes esperó 15 min o menos. Se
+concluye que el servicio es aceptable, pero hay valores atípicos de 22 y
+25 min que afectan el promedio.
+
+%==========================================================
+\section*{3. Introducción}
+
+\begin{itemize}
+\item Objetivo: Describir y analizar el comportamiento de los tiempos de
+espera para validar la calidad del servicio.
+\item Población vs Muestra: Población = todos los clientes del mes.
+Muestra = 30 clientes del lunes.
+\item Variable: Tiempo de espera (minutos), variable cuantitativa continua.
+\end{itemize}
+
+%==========================================================
+\section*{4. Metodología}
+
+\begin{itemize}
+\item Tipo de muestreo: Aleatorio simple
+\item Tamaño de muestra ($n$): 30
+\item Herramientas: Excel / Java para cálculos, Google Sheets para gráficos
+\item Fórmulas utilizadas: Media, mediana, moda, varianza, desviación
+estándar, cuartiles
+\end{itemize}
+
+%==========================================================
+\section*{5. Presentación de los Datos}
+
+\begin{itemize}
+\item Datos ordenados ($n=15$ para ejemplo): 4, 5, 5, 7, 8, 10, 12, 12,
+15, 18, 20, 22, 5, 10, 8\footnote{Nota de transcripción: así figura en el
+original (los tres últimos valores no están ordenados). Ordenados quedan:
+4, 5, 5, 5, 7, 8, 8, 10, 10, 12, 12, 15, 18, 20, 22, que es lo que
+resume la tabla de frecuencia.}
+\item Tabla de Frecuencia:
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|p{3cm}|p{3.3cm}|p{3.3cm}|p{3.3cm}|}
+\hline
+Tiempo ($x_i$) & Frecuencia Absoluta ($f_i$) & Frecuencia Relativa ($h_i$) & Frecuencia Acumulada ($F_i$) \\
+\hline
+4 & 1 & 0.07 & 1 \\ \hline
+5 & 3 & 0.20 & 4 \\ \hline
+7 & 1 & 0.07 & 5 \\ \hline
+8 & 2 & 0.13 & 7 \\ \hline
+10 & 2 & 0.13 & 9 \\ \hline
+12 & 2 & 0.13 & 11 \\ \hline
+15 & 1 & 0.07 & 12 \\ \hline
+18 & 1 & 0.07 & 13 \\ \hline
+20 & 1 & 0.07 & 14 \\ \hline
+22 & 1 & 0.07 & 15 \\ \hline
+Total & \textbf{15} & \textbf{1.00} & \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{center}
+{\large Tabla por Intervalos (cuando $n$ es grande):}
+\end{center}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|p{3cm}|p{3.3cm}|p{3.3cm}|p{3.3cm}|}
+\hline
+Intervalo & Marca de clase & $f_i$ & $h_i$ \\
+\hline
+$[0 - 7]$ & 3.5 & 5 & 33.3\% \\ \hline
+$(7 - 14]$ & 10.5 & 6 & 40.0\% \\ \hline
+$(14 - 21]$ & 17.5 & 3 & 20.0\% \\ \hline
+$(21 - 28]$ & 24.5 & 1 & 6.7\% \\
+\hline
+\end{tabular}
+\end{table}
+
+%==========================================================
+\section*{6. Medidas de Tendencia Central}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|p{3cm}|p{3.3cm}|p{3.3cm}|p{3.3cm}|}
+\hline
+Medida & Fórmula & Resultado ejemplo & Interpretación \\
+\hline
+Media ($\bar{x}$) & $\bar{x} = \dfrac{\sum x_i}{n}$ & 11.3 min\footnotemark & Tiempo promedio \\
+\hline
+Mediana (Me) & Valor central ordenado & 10 min & El 50\% esperó 10 min o menos \\
+\hline
+Moda (Mo) & Valor que más se repite & 5 min & Es el tiempo más frecuente (3 veces) \\
+\hline
+\end{tabular}
+\end{table}
+\footnotetext{Nota de transcripción: así figura en el original; con los 15 datos del ejemplo $\sum x_i = 161$ y $\bar{x} = 161/15 \approx 10.7$ min. El 11.3 parece corresponder a la muestra completa de 30 clientes del resumen ejecutivo.}
+
+%==========================================================
+\section*{7. Medidas de Dispersión}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|p{3cm}|p{3.3cm}|p{3.3cm}|p{3.3cm}|}
+\hline
+Medida & Fórmula & Resultado & Interpretación \\
+\hline
+Rango ($R$) & Máx $-$ Mín & $22 - 4 = 18$ & Diferencia entre el más rápido y más lento \\
+\hline
+Varianza ($s^2$) & $\dfrac{\sum (x_i - \bar{x})^2}{n-1}$ & 34.8 & Dispersión al cuadrado \\
+\hline
+Desviación Estándar ($s$) & $\sqrt{s^2}$ & 5.9 min & En promedio, los tiempos se alejan 5.9 min del promedio \\
+\hline
+Coeficiente de Variación & $\dfrac{s}{\bar{x}} * 100$ & 52.2\% & Variabilidad alta, servicio inconsistente \\
+\hline
+\end{tabular}
+\end{table}
+
+%==========================================================
+\section*{8. Medidas de Posición}
+
+\begin{itemize}
+\item Cuartiles: $Q_1 = 5$ min, $Q_2 = 10$ min, $Q_3 = 15$ min
+\item Percentiles: $P_{90} = 20$ min (El 90\% esperó 20 min o menos)
+\item Interpretación: El 25\% de los clientes esperó 5 min o menos, pero
+el 25\% esperó más de 15 min.
+\end{itemize}
+
+%==========================================================
+\section*{9. Gráficos}
+
+\begin{itemize}
+\item Histograma: Frecuencia por intervalos
+\item Polígono de frecuencias: Tendencia de la distribución
+\item Diagrama de caja (Boxplot): Muestra $Q_1$, Mediana, $Q_3$ y valores
+atípicos (22 min)
+\item Ojiva: Frecuencia acumulada
+\end{itemize}
+
+%==========================================================
+\section*{10. Análisis y Validación}
+
+\begin{itemize}
+\item Forma de la distribución: Asimétrica a la derecha, porque la media
+(11.3) $>$ mediana (10). Hay clientes que esperan mucho y jalan el
+promedio.
+\item Validación de datos: Se verificó que no hay datos negativos ni
+tiempos mayores a 60 min. No hay datos faltantes.
+\item Prueba de calidad: ¿La muestra es representativa? Se comparó con la
+semana anterior: promedio similar (11.5 min), por lo que es estable.
+\end{itemize}
+
+%==========================================================
+\section*{11. Conclusiones y Recomendaciones}
+
+\begin{itemize}
+\item Conclusión: El servicio es bueno para la mayoría, pero 20\% de los
+clientes espera más de 15 min.
+\item Recomendación: Reforzar personal en hora pico, donde se registraron
+los tiempos de 20 y 22 min.
+\item Acción: Volver a tomar muestra después de la mejora para validar si
+el promedio baja a menos de 9 min.
+\end{itemize}
+
+%==========================================================
+\section*{12. Anexos}
+
+\begin{itemize}
+\item Anexo A: Datos brutos completos
+\item Anexo B: Cálculos paso a paso en Excel
+\item Anexo C: Código Java para calcular media y frecuencia
+\end{itemize}
+
+\begin{lstlisting}
+double suma = 0;
+for (int t : tiempos) suma += t;
+double media = suma / tiempos.length;
+System.out.println("Media: " + media);
+\end{lstlisting}
+
+\end{document}
