@@ -1,5 +1,6 @@
 name = "taller-simulacion-frontend"
 compatibility_date = "2025-01-01"
+preview_urls = false
 
 [assets]
 directory = "dist"
